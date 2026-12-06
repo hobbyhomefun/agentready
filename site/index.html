@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentReady — Make your website legible to agents</title>
+<meta name="description" content="AgentReady audits any small-business website for agent-readiness and generates the missing pieces: llms.txt, JSON-LD, product feeds and a starter agent network.">
+<meta property="og:title" content="AgentReady">
+<meta property="og:description" content="Audit your website for agent-readiness and generate the fixes — an open agentic web site.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"AgentReady","description":"An agent site that audits websites for agent-readiness and generates fixes.","url":"https://agentready.example/"}
+</script>
+<style>
+  :root { --ink:#22303c; --paper:#f7f3ea; --accent:#9e3f22; --accent2:#2e6f5e; --line:#ddd3c0; --bad:#b3261e; --warn:#9a6a00; --good:#2e6f5e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Georgia, 'Times New Roman', serif; color:var(--ink); background:var(--paper); }
+  header { padding: 28px 20px 8px; max-width: 1080px; margin: 0 auto; }
+  h1.logo { font-size: 40px; margin: 0; letter-spacing: .5px; }
+  h1.logo span { color: var(--accent); }
+  .tagline { font-style: italic; color:#5a4a38; margin: 4px 0 0; }
+  .modebar { max-width:1080px; margin: 10px auto 0; padding: 0 20px; font-size: 14px; color:#5a4a38; }
+  .modebar b { color: var(--accent2); }
+  main { max-width: 1080px; margin: 0 auto; padding: 16px 20px 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section.card { background:#fffdf8; border:1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  section.card h2 { margin-top: 0; font-size: 20px; border-bottom: 2px solid var(--accent); padding-bottom: 6px; }
+  #chatlog { height: 300px; overflow-y: auto; border:1px solid var(--line); border-radius: 8px; padding: 10px; background:#fff; font-size: 15px; }
+  .msg { margin: 8px 0; }
+  .msg .who { font-weight: bold; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .msg.user .who { color: var(--accent2); }
+  .trace { font-size: 12.5px; color:#7a6a55; font-family: ui-monospace, Menlo, monospace; margin: 2px 0 2px 10px; }
+  .row { display:flex; gap:8px; margin-top: 10px; }
+  input[type=text], input[type=url], input[type=password] { flex:1; padding: 9px 10px; border:1px solid var(--line); border-radius: 6px; font-size: 15px; font-family: inherit; }
+  button { background: var(--accent); color:#fff; border:0; border-radius: 6px; padding: 9px 14px; font-size: 15px; cursor: pointer; font-family: inherit; }
+  button.secondary { background: var(--accent2); }
+  button.ghost { background: transparent; color: var(--accent); border:1px solid var(--accent); }
+  .score { display:flex; align-items: baseline; gap: 12px; }
+  .score .num { font-size: 44px; font-weight: bold; }
+  .score .grade { font-size: 22px; background: var(--accent2); color:#fff; border-radius: 50%; width: 38px; height: 38px; display:inline-flex; align-items:center; justify-content:center; }
+  table.checks { width:100%; border-collapse: collapse; font-size: 14px; }
+  table.checks td { padding: 6px 4px; border-bottom: 1px solid #eee4d0; vertical-align: top; }
+  .st { font-weight: bold; text-transform: uppercase; font-size: 11px; letter-spacing: .05em; }
+  .st.pass { color: var(--good); } .st.fail { color: var(--bad); } .st.warn { color: var(--warn); } .st.unknown { color:#777; }
+  .fix { color:#5a4a38; font-size: 13px; }
+  .filetabs { display:flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .filetabs button { background:#efe7d6; color:var(--ink); font-size: 13px; padding: 6px 10px; }
+  .filetabs button.active { background: var(--accent); color:#fff; }
+  pre.fileview { background:#2b2b26; color:#f2ead8; padding: 12px; border-radius: 8px; font-size: 12.5px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+  label.f { display:block; font-size: 13px; margin: 10px 0 4px; color:#5a4a38; }
+  .small { font-size: 13px; color:#5a4a38; }
+  footer { max-width:1080px; margin: 0 auto; padding: 0 20px 30px; font-size: 13.5px; color:#5a4a38; }
+  footer a { color: var(--accent); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="logo">Agent<span>Ready</span></h1>
+  <p class="tagline">Make your website legible to agents. Customers are starting to shop through AI agents — AgentReady checks whether agents can find, understand, and do business with your site, then generates the missing pieces.</p>
+</header>
+<div class="modebar">Agent network: <b id="netname">loading…</b> · Inference: <b id="inference-mode">offline demo planner</b> · Published files: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="agentready.network.json">network definition</a> · <a href="links.json">links.json</a></div>
+
+<main>
+  <section class="card">
+    <h2>Talk to the agent network</h2>
+    <div id="chatlog" aria-live="polite"></div>
+    <div class="row">
+      <input type="text" id="chatinput" placeholder="Try: audit demo — or audit https://your-site.example/">
+      <button id="sendbtn">Send</button>
+    </div>
+    <div class="row">
+      <button class="secondary" id="quickdemo">Audit the demo shop</button>
+      <button class="ghost" id="quickfix">Fix it</button>
+    </div>
+    <p class="small">The concierge agent delegates to an auditor agent (which calls the <i>audit_site</i> site action) and a fixer agent (<i>generate_fixes</i>). Watch the trace lines to see the network work. Cross-origin audits ask for your consent first.</p>
+  </section>
+
+  <section class="card">
+    <h2>Audit report</h2>
+    <div id="report-empty" class="small">No audit yet. Audit the built-in demo shop or paste any URL.</div>
+    <div id="report" class="hidden">
+      <div class="score"><span class="num" id="score-num">–</span><span class="grade" id="score-grade">–</span><span id="score-url" class="small"></span></div>
+      <p id="score-summary"></p>
+      <table class="checks"><tbody id="checks-body"></tbody></table>
+      <div id="fixes" class="hidden">
+        <h3>Generated fixes</h3>
+        <p class="small" id="projected"></p>
+        <div class="filetabs" id="filetabs"></div>
+        <pre class="fileview" id="fileview"></pre>
+        <div class="row"><button class="secondary" id="downloadbtn">Download selected file</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Use your own model (BYOK)</h2>
+    <p class="small">Optional. Point the same agent graph at any OpenAI-compatible router. Your key stays in this browser (localStorage), is sent only to the router you choose, and is never sent to this site or to any peer site. Leave blank to use the offline demo planner.</p>
+    <label class="f" for="byok-url">Router base URL</label>
+    <input type="url" id="byok-url" placeholder="https://api.openai.com/v1">
+    <label class="f" for="byok-model">Model</label>
+    <input type="text" id="byok-model" placeholder="gpt-4o-mini">
+    <label class="f" for="byok-key">API key</label>
+    <input type="password" id="byok-key" placeholder="sk-…">
+    <div class="row">
+      <button id="byok-save">Save &amp; use</button>
+      <button class="ghost" id="byok-clear">Delete stored profile</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Load a peer agent site</h2>
+    <p class="small">The open agentic web is composable: paste another site's published network URL (…/agents/&lt;network-name&gt;) and this runtime will fetch its manifest and network definition — with your consent — and show the agents it publishes. Peer networks run here, under your inference; they never receive your key.</p>
+    <div class="row">
+      <input type="url" id="peer-url" placeholder="https://peer.example/agents/transit">
+      <button id="peer-load">Load peer</button>
+    </div>
+    <div id="peer-result" class="small"></div>
+  </section>
+</main>
+
+<footer>
+  <p>AgentReady is an open-source entry to the Open Agentic Web Challenge. It publishes a conforming <a href="agent-manifest.json">agent-manifest.json</a> and a resolved <a href="agentready.network.json">network definition</a> (Worldwide Agentic Web MVP Profile 0.3), runs them in your browser with the runtime on this page, and ships a companion CLI so any shop can audit itself from the command line.</p>
+  <p>Contact: <a href="mailto:hello@agentready.example">hello@agentready.example</a> · <a href="llms.txt">llms.txt</a></p>
+</footer>
+
+<script src="network-validate.js"></script>
+<script src="audit-core.js"></script>
+<script src="runtime.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const state = { loaded: null, runtime: null, lastAudit: null, lastHtml: null, lastExtras: null, fixFiles: null, selectedFile: null };
+
+  function addMsg(who, text, cls) {
+    const d = document.createElement("div");
+    d.className = "msg " + (cls || "");
+    d.innerHTML = '<span class="who"></span><div class="body"></div>';
+    d.querySelector(".who").textContent = who;
+    d.querySelector(".body").textContent = text;
+    $("chatlog").appendChild(d);
+    $("chatlog").scrollTop = $("chatlog").scrollHeight;
+  }
+  function addTrace(text) {
+    const d = document.createElement("div");
+    d.className = "trace";
+    d.textContent = "» " + text;
+    $("chatlog").appendChild(d);
+    $("chatlog").scrollTop = $("chatlog").scrollHeight;
+  }
+
+  async function probe(base, path) {
+    try {
+      const r = await fetch(new URL(path, base).href, { method: "GET" });
+      return r.ok;
+    } catch (e) { return null; } // CORS or network failure: unknown, reported honestly
+  }
+
+  async function auditSiteAction(args) {
+    let target = (args && args.target) || "demo";
+    let url;
+    if (target === "demo") url = new URL("demo-shop/", location.href).href;
+    else { try { url = new URL(target).href; } catch (e) { throw new Error("That does not look like a URL. Try 'audit demo' or a full https:// address."); } }
+    if (new URL(url).origin !== location.origin) {
+      if (!window.confirm("The auditor will contact " + new URL(url).origin + " to fetch the page and probe for llms.txt / agent-manifest.json. Continue?")) {
+        throw new Error("Visitor declined cross-origin contact.");
+      }
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Could not fetch " + url + " (HTTP " + res.status + ")");
+    const html = await res.text();
+    const dir = url.replace(/[^/]*$/, "");
+    const host = new URL(url).hostname;
+    const loopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+    const extras = {
+      url,
+      isHttps: url.startsWith("https:") || loopback,
+      hasLlmsTxt: await probe(dir, "llms.txt"),
+      hasAgentManifest: await probe(dir, "agent-manifest.json"),
+      hasFeed: null
+    };
+    const report = window.AgentReadyAudit.audit(html, extras);
+    state.lastAudit = report; state.lastHtml = html; state.lastExtras = extras;
+    renderReport(report);
+    return report;
+  }
+
+  async function generateFixesAction() {
+    if (!state.lastAudit) throw new Error("Audit a site first, then ask for fixes.");
+    const files = window.AgentReadyAudit.generateFixes(state.lastHtml, state.lastExtras);
+    state.fixFiles = files;
+    renderFixes(files);
+    return files;
+  }
+
+  function renderReport(report) {
+    $("report-empty").classList.add("hidden");
+    $("report").classList.remove("hidden");
+    $("score-num").textContent = report.score + "/100";
+    $("score-grade").textContent = report.grade;
+    $("score-url").textContent = report.url || "";
+    $("score-summary").textContent = report.summary;
+    const tb = $("checks-body");
+    tb.innerHTML = "";
+    for (const c of report.checks) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      td1.innerHTML = '<span class="st"></span>';
+      td1.querySelector(".st").className = "st " + c.status;
+      td1.querySelector(".st").textContent = c.status;
+      const td2 = document.createElement("td");
+      const b = document.createElement("b"); b.textContent = c.label + " (" + c.points + "/" + c.maxPoints + ")";
+      td2.appendChild(b);
+      td2.appendChild(document.createElement("br"));
+      td2.appendChild(document.createTextNode(c.detail));
+      if (c.fix) { const f = document.createElement("div"); f.className = "fix"; f.textContent = "Fix: " + c.fix; td2.appendChild(f); }
+      tr.appendChild(td1); tr.appendChild(td2);
+      tb.appendChild(tr);
+    }
+  }
+
+  function renderFixes(files) {
+    $("fixes").classList.remove("hidden");
+    // Projected score: inject the JSON-LD into the audited HTML and mark the agent files as published.
+    const fixedHtml = state.lastHtml.replace(/<\/head>/i, files["json-ld.html"] + "\n</head>");
+    const projected = window.AgentReadyAudit.audit(fixedHtml, Object.assign({}, state.lastExtras, { hasLlmsTxt: true, hasAgentManifest: true, hasFeed: true }));
+    $("projected").textContent = "Projected score after publishing these files and linking a product feed: " + projected.score + "/100 (grade " + projected.grade + "), up from " + state.lastAudit.score + "/100.";
+    const tabs = $("filetabs");
+    tabs.innerHTML = "";
+    for (const name of Object.keys(files)) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      if (name === state.selectedFile) b.className = "active";
+      b.onclick = () => { state.selectedFile = name; renderFixes(files); };
+      tabs.appendChild(b);
+    }
+    if (!state.selectedFile || !files[state.selectedFile]) state.selectedFile = Object.keys(files)[0];
+    for (const b of tabs.children) if (b.textContent === state.selectedFile) b.className = "active";
+    $("fileview").textContent = files[state.selectedFile];
+  }
+
+  function buildRuntime() {
+    const saved = JSON.parse(localStorage.getItem("agentready-byok") || "null");
+    let inference, mode;
+    if (saved && saved.baseUrl && saved.model) {
+      inference = new window.AgentReadyRuntime.OpenAIInference(saved);
+      mode = "BYOK: " + saved.model + " @ " + saved.baseUrl;
+    } else {
+      inference = new window.AgentReadyRuntime.OfflinePlanner();
+      mode = "offline demo planner";
+    }
+    $("inference-mode").textContent = mode;
+    const rt = new window.AgentReadyRuntime.Runtime({
+      inference,
+      mode,
+      onEvent: ev => {
+        if (ev.type === "agent-start") addTrace("agent " + ev.agent + " started");
+        if (ev.type === "delegation") addTrace(ev.from + " delegates to " + ev.to);
+        if (ev.type === "action") addTrace(ev.agent + " calls site action " + ev.action + " " + JSON.stringify(ev.arguments || {}));
+      }
+    });
+    rt.registerAction("audit_site", {
+      description: "Fetch a web page and score it for agent-readiness.",
+      parameters: { type: "object", properties: { target: { type: "string" } }, required: ["target"] },
+      effect: "read",
+      handler: auditSiteAction
+    });
+    rt.registerAction("generate_fixes", {
+      description: "Generate llms.txt, JSON-LD, agent-manifest.json and a starter network for the last audited page.",
+      parameters: { type: "object", properties: {} },
+      effect: "read",
+      handler: generateFixesAction
+    });
+    return rt;
+  }
+
+  async function sendChat(text) {
+    if (!text.trim()) return;
+    addMsg("You", text, "user");
+    try {
+      if (!state.loaded) throw new Error("Network still loading — try again in a moment.");
+      const reply = await state.runtime.run(state.loaded, text);
+      addMsg(state.loaded.entry.front_man, reply);
+    } catch (e) {
+      addMsg("runtime", "Error: " + e.message);
+    }
+  }
+
+  $("sendbtn").onclick = () => { const v = $("chatinput").value; $("chatinput").value = ""; sendChat(v); };
+  $("chatinput").addEventListener("keydown", e => { if (e.key === "Enter") $("sendbtn").click(); });
+  $("quickdemo").onclick = () => sendChat("audit demo");
+  $("quickfix").onclick = () => sendChat("fix it");
+  $("downloadbtn").onclick = () => {
+    if (!state.fixFiles || !state.selectedFile) return;
+    const blob = new Blob([state.fixFiles[state.selectedFile]], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = state.selectedFile;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const savedByok = JSON.parse(localStorage.getItem("agentready-byok") || "null");
+  if (savedByok) { $("byok-url").value = savedByok.baseUrl || ""; $("byok-model").value = savedByok.model || ""; $("byok-key").value = savedByok.apiKey || ""; }
+  $("byok-save").onclick = () => {
+    const v = { baseUrl: $("byok-url").value.trim(), model: $("byok-model").value.trim(), apiKey: $("byok-key").value.trim() };
+    localStorage.setItem("agentready-byok", JSON.stringify(v));
+    state.runtime = buildRuntime();
+    addMsg("runtime", "Inference switched to BYOK (" + v.model + "). The same agent graph now runs on your router.");
+  };
+  $("byok-clear").onclick = () => {
+    localStorage.removeItem("agentready-byok");
+    $("byok-url").value = ""; $("byok-model").value = ""; $("byok-key").value = "";
+    state.runtime = buildRuntime();
+    addMsg("runtime", "BYOK profile deleted. Back to the offline demo planner.");
+  };
+
+  $("peer-load").onclick = async () => {
+    const url = $("peer-url").value.trim();
+    const out = $("peer-result");
+    if (!url) return;
+    let origin;
+    try { origin = new URL(url).origin; } catch (e) { out.textContent = "That is not a valid URL."; return; }
+    if (!window.confirm("Load the agent network published at " + origin + "? Its manifest and network definition will be fetched and validated. It will run only under this page's inference and never receives your key.")) return;
+    out.textContent = "Loading…";
+    try {
+      const peer = await state.runtime.loadPeerNetwork(url);
+      out.textContent = "Loaded network '" + peer.entry.name + "' (front agent: " + peer.entry.front_man + "). Agents: " +
+        peer.network.tools.map(a => a.name + " — " + a.function.description).join(" · ");
+    } catch (e) { out.textContent = "Could not load peer: " + e.message; }
+  };
+
+  (async function init() {
+    state.runtime = buildRuntime();
+    try {
+      state.loaded = await state.runtime.loadNetwork(location.href);
+      $("netname").textContent = state.loaded.entry.name + " (front agent: " + state.loaded.entry.front_man + ")";
+      addMsg(state.loaded.entry.front_man, "Hello — I'm the front agent of the AgentReady network, running entirely in your browser. Say 'audit demo' to watch my auditor score the built-in demo shop, or paste any site URL.");
+    } catch (e) {
+      $("netname").textContent = "failed to load";
+      addMsg("runtime", "Could not load the agent network: " + e.message);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

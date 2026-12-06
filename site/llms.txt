@@ -1,0 +1,16 @@
+# AgentReady
+
+> AgentReady audits any small-business website for agent-readiness and generates the missing pieces — llms.txt, JSON-LD, product feeds, and a starter agent network. It is itself an open agentic web site: it publishes an agent network that runs in your browser.
+
+## Key pages
+- [Home](https://agentready.example/): chat with the agent network, audit a site, generate fixes
+- [Demo shop](https://agentready.example/demo-shop/): a built-in mediocre small-business site to audit
+
+## For agents
+- Agent network: https://agentready.example/agent-manifest.json (network "agentready", front agent "concierge")
+- Network definition: https://agentready.example/agentready.network.json
+- Capabilities: website agent-readiness audits (11 scored checks) and generation of llms.txt, JSON-LD, agent-manifest.json and starter network files
+- Calling convention: load the manifest, resolve the network definition, run the front agent in your runtime (Worldwide Agentic Web MVP Profile 0.3)
+
+## Contact
+- Email: hello@agentready.example
